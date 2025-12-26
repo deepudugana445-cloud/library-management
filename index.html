@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Vignan Dhara Library</title>
+
+<style>
+body{
+margin:0;font-family:Segoe UI;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+}
+.intro{
+position:fixed; inset:0;
+display:flex;justify-content:center;align-items:center;
+background:#141e30;z-index:10;
+animation:fadeOut 1s forwards 2.8s;
+}
+.intro h1{font-size:60px;animation:zoom 1.5s}
+@keyframes zoom{from{transform:scale(.5);opacity:0}to{transform:scale(1)}}
+@keyframes fadeOut{to{opacity:0;visibility:hidden}}
+
+.box{
+background:white;color:black;
+width:380px;margin:120px auto;
+padding:20px;border-radius:12px;
+display:none;
+}
+input,button{width:100%;padding:9px;margin:7px 0}
+button{background:#203a43;color:white;border:none;cursor:pointer}
+.link{text-align:center;color:#203a43;cursor:pointer}
+
+.header{text-align:center;font-size:36px;display:none}
+.options{
+width:320px;margin:auto;display:none;position:relative
+}
+.count{
+position:absolute;top:-30px;right:0;
+font-weight:bold
+}
+.book{border:1px solid #ccc;padding:10px;margin:10px 0}
+</style>
+</head>
+
+<body>
+
+<div class="intro"><h1>VIGNAN DHARA</h1></div>
+
+<!-- REGISTER -->
+<div class="box" id="registerBox">
+<h3>Admin Registration</h3>
+<input id="ruser" placeholder="Username">
+<input id="rpass" type="password" placeholder="Enter Password">
+<input id="rcpass" type="password" placeholder="Confirm Password">
+<input id="rcontact" placeholder="Email / Phone">
+<input id="rcode" placeholder="Library Code">
+<button onclick="register()">Register</button>
+<div class="link" onclick="showLogin()">Already have an account? Login</div>
+<div id="rerror" style="color:red"></div>
+</div>
+
+<!-- LOGIN -->
+<div class="box" id="loginBox">
+<h3>Admin Login</h3>
+<input id="luser" placeholder="Username">
+<input id="lpass" type="password" placeholder="Password">
+<input id="ldate" type="date">
+<button onclick="login()">Login</button>
+<div class="link" onclick="showRegister()">Create an account</div>
+<div id="lerror" style="color:red"></div>
+</div>
+
+<div class="header" id="header">Vignan Dhara Library</div>
+
+<div class="options" id="options">
+<div class="count">📚 Total Books: <span id="bookCount">0</span></div>
+<button onclick="showBox('add')">📘 Add Book</button>
+<button onclick="showBox('issue')">➡️ Issue Book</button>
+<button onclick="showBox('list')">📚 Search Books</button>
+<button onclick="showBox('issuedList')">📑 Issued Books</button>
+</div>
+
+<!-- ADD BOOK -->
+<div class="box" id="add">
+<h3>Add Book</h3>
+<input id="bname" placeholder="Book Name">
+<input id="author" placeholder="Author">
+<input id="bid" placeholder="Book ID">
+<input id="copies" type="number" placeholder="Copies">
+<button onclick="addBook()">Add</button>
+</div>
+
+<!-- ISSUE -->
+<div class="box" id="issue">
+<h3>Issue Book</h3>
+<input id="sname" placeholder="Student Name">
+<input id="sid" placeholder="Student ID">
+<input id="email" placeholder="Email / Phone">
+<input id="date" type="date">
+<input id="issueBookId" placeholder="Book Name / ID">
+<button onclick="issueBook()">Issue</button>
+</div>
+
+<!-- SEARCH BOOKS -->
+<div class="box" id="list">
+<h3>Books</h3>
+<input placeholder="Search..." onkeyup="searchBooks(this.value)">
+<div id="bookList"></div>
+</div>
+
+<!-- ISSUED -->
+<div class="box" id="issuedList">
+<h3>Issued Books</h3>
+<input placeholder="Search issued..." onkeyup="searchIssued(this.value)">
+<div id="issuedBooks"></div>
+</div>
+
+<script>
+let books=[], issued=[], admin=null;
+
+setTimeout(()=>registerBox.style.display="block",3000);
+
+function showLogin(){registerBox.style.display="none";loginBox.style.display="block";}
+function showRegister(){loginBox.style.display="none";registerBox.style.display="block";}
+
+function register(){
+if(rcode.value!=="MMMM8654"){rerror.innerText="Invalid Library Code";return;}
+if(rpass.value!==rcpass.value){rerror.innerText="Password mismatch";return;}
+if(!/^[A-Za-z0-9]{8,}$/.test(rpass.value)){rerror.innerText="Password invalid";return;}
+admin={user:ruser.value,pass:rpass.value};
+alert("Registered");
+showLogin();
+}
+
+function login(){
+if(!admin||luser.value!==admin.user||lpass.value!==admin.pass){lerror.innerText="Invalid login";return;}
+loginBox.style.display="none";
+header.style.display=options.style.display="block";
+}
+
+function showBox(id){
+document.querySelectorAll('.box').forEach(b=>b.style.display="none");
+document.getElementById(id).style.display="block";
+if(id==="list") renderBooks(books);
+if(id==="issuedList") renderIssued(issued);
+}
+
+function addBook(){
+books.push({name:bname.value,author:author.value,id:bid.value,total:+copies.value,issued:0});
+bookCount.innerText=books.length;
+alert("Book Added");
+bname.value=author.value=bid.value=copies.value="";
+}
+
+function issueBook(){
+let b=books.find(x=>x.id===issueBookId.value||x.name.toLowerCase()===issueBookId.value.toLowerCase());
+if(!b||b.issued>=b.total){alert("Book not available");return;}
+b.issued++;
+issued.push({book:b.name,id:b.id,sname:sname.value,date:new Date(date.value),confirm:false});
+alert("Issued");
+}
+
+function calcFine(days){
+if(days<=14) return 0;
+let d=days-14,f=0;
+if(d<=5) f=d*10;
+else if(d<=10) f=5*10+(d-5)*20;
+else f=5*10+5*20+(d-10)*30;
+return f;
+}
+
+function renderIssued(data){
+issuedBooks.innerHTML="";
+data.forEach((i,idx)=>{
+let days=Math.floor((new Date()-i.date)/(1000*60*60*24));
+let fine=calcFine(days);
+issuedBooks.innerHTML+=`
+<div class="book">
+<b>${i.book}</b><br>
+Student: ${i.sname}<br>
+Days: ${days}<br>
+Fine: ₹${fine}<br>
+<button onclick="returnStep(${idx})">${i.confirm?"Confirm Return":"Return"}</button>
+</div>`;
+});
+}
+
+function returnStep(i){
+if(!issued[i].confirm){
+alert("Is the fine paid (if any)?");
+issued[i].confirm=true;
+renderIssued(issued);
+return;
+}
+books.find(b=>b.id===issued[i].id).issued--;
+issued.splice(i,1);
+alert("Book Returned");
+renderIssued(issued);
+}
+
+function renderBooks(d){
+bookList.innerHTML="";
+d.forEach(b=>{
+bookList.innerHTML+=<div class="book"><b>${b.name}</b><br>ID:${b.id}<br>Author:${b.author}</div>;
+});
+}
+
+function searchBooks(q){
+q=q.toLowerCase();
+renderBooks(books.filter(b=>b.name.toLowerCase().includes(q)||b.id.includes(q)));
+}
+
+function searchIssued(q){
+q=q.toLowerCase();
+renderIssued(issued.filter(i=>i.book.toLowerCase().includes(q)||i.sname.toLowerCase().includes(q)));
+}
+</script>
+
+</body>
+</html>
